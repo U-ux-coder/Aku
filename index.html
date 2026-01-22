@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orix Notes Clone</title>
+    <!-- Font Poppins agar mirip aslinya -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- VARIABLES (SAMA PERSIS DENGAN FOTO) --- */
+        :root {
+            --primary-purple: #6C63FF;
+            --primary-dark: #5a52d5;
+            --accent-orange: #FF6584;
+            --bg-gradient: linear-gradient(180deg, #6C63FF 0%, #8e85ff 100%);
+            --white: #FFFFFF;
+            --text-dark: #2D3436;
+            --text-gray: #636e72;
+            --radius: 20px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            background-color: #E5E5E5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* --- PHONE FRAME --- */
+        .phone-mockup {
+            width: 375px;
+            height: 800px; /* Sedikit lebih panjang untuk list catatan */
+            background-color: var(--white);
+            border-radius: 40px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+            overflow: hidden;
+            position: relative;
+            border: 10px solid #1a1a1a;
+        }
+
+        .notch {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 150px; height: 25px; background: #1a1a1a;
+            border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; z-index: 100;
+        }
+
+        /* --- SCREEN CONTENT --- */
+        .screen {
+            height: 100%;
+            overflow-y: auto;
+            padding: 40px 20px 100px 20px; /* Bawah padding besar untuk tombol */
+            background: var(--bg-gradient);
+        }
+
+        .screen::-webkit-scrollbar { width: 0px; } /* Sembunyikan scrollbar */
+
+        /* --- HEADER --- */
+        .app-header {
+            display: flex; justify-content: space-between; align-items: center;
+            color: var(--white); margin-bottom: 25px;
+        }
+        .app-header h2 { font-size: 1.4rem; font-weight: 600; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; border: 2px solid white; }
+
+        /* --- INPUT CARD (DI ATAS) --- */
+        .input-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .input-field {
+            width: 100%; border: none; border-bottom: 1px solid #eee;
+            padding: 10px 0; font-size: 1rem; margin-bottom: 15px;
+            font-family: 'Poppins', sans-serif;
+        }
+        .input-field:focus { outline: none; border-bottom-color: var(--primary-purple); }
+        
+        .input-area {
+            width: 100%; border: none; resize: none; font-size: 0.95rem;
+            height: 60px; margin-bottom: 10px; font-family: 'Poppins', sans-serif;
+        }
+
+        /* --- RECORD BUTTON STYLE --- */
+        .record-row { display: flex; align-items: center; justify-content: space-between; }
+        .record-btn {
+            background: #f0f0f0; color: var(--primary-purple); border: none;
+            width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.3s;
+        }
+        .record-btn.recording { background: var(--accent-orange); color: white; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* --- NOTES LIST --- */
+        .section-title-white { color: white; font-size: 1.1rem; margin-bottom: 15px; font-weight: 500; }
+
+        .note-item {
+            background: var(--white);
+            padding: 15px 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            position: relative;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .note-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .note-title { font-weight: 700; color: var(--text-dark); font-size: 1.05rem; }
+        .delete-btn { color: #ccc; cursor: pointer; transition: 0.2s; }
+        .delete-btn:hover { color: var(--accent-orange); }
+        
+        .note-content { color: var(--text-gray); font-size: 0.9rem; margin: 8px 0; white-space: pre-wrap; }
+
+        /* Audio Player in List */
+        .audio-wrapper { background: #f8f9fa; padding: 8px; border-radius: 8px; margin-top: 8px; display: flex; align-items: center; gap: 10px; }
+        .audio-wrapper audio { width: 100%; height: 30px; }
+
+        /* --- FLOATING ACTION BUTTON --- */
+        .fab-container {
+            position: absolute; bottom: 30px; left: 20px; right: 20px;
+        }
+        .fab-btn {
+            width: 100%; padding: 18px; background: var(--accent-orange);
+            color: white; border: none; border-radius: 30px;
+            font-size: 1.1rem; font-weight: 700;
+            box-shadow: 0 10px 20px rgba(255, 101, 132, 0.4);
+            cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px;
+        }
+        .fab-btn:hover { transform: translateY(-2px); }
+
+        /* Helper for empty state */
+        .empty-msg { text-align: center; color: rgba(255,255,255,0.7); padding: 20px; font-size: 0.9rem; }
+
+    </style>
+</head>
+<body>
+
+    <div class="phone-mockup">
+        <div class="notch"></div>
+        
+        <div class="screen">
+            <!-- Header -->
+            <div class="app-header">
+                <h2>Orix Notes</h2>
+                <img src="https://picsum.photos/seed/user/100/100" class="user-avatar" alt="Profile">
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-card">
+                <input type="text" id="noteTitle" class="input-field" placeholder="Judul Catatan...">
+                <textarea id="noteContent" class="input-area" placeholder="Tulis sesuatu..."></textarea>
+                
+                <!-- Rekaman Preview -->
+                <div id="inputAudioPreview" style="display:none; margin-bottom:10px;">
+                    <div class="audio-wrapper">
+                        <i class="fas fa-microphone" style="color:var(--primary-purple);"></i>
+                        <audio id="tempAudio" controls></audio>
+                        <i class="fas fa-times" onclick="clearRecord()" style="cursor:pointer; color:#ccc;"></i>
+                    </div>
+                </div>
+
+                <div class="record-row">
+                    <button id="recordBtn" class="record-btn" onclick="toggleRecording()">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <span style="font-size:0.8rem; color:#aaa;" id="recordStatus">Klik mic untuk rekam</span>
+                </div>
+            </div>
+
+            <!-- List Catatan -->
+            <h3 class="section-title-white">My Notes</h3>
+            <div id="notesList">
+                <!-- Catatan akan muncul di sini -->
+            </div>
+            
+            <div id="emptyState" class="empty-msg">
+                Belum ada catatan.<br>Buat catatan baru sekarang!
+            </div>
+
+        </div>
+
+        <!-- Tombol Simpan Besar -->
+        <div class="fab-container">
+            <button class="fab-btn" onclick="saveNote()">
+                <i class="fas fa-plus"></i> Save Note
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- LOGIC APLIKASI ---
+        let notes = JSON.parse(localStorage.getItem('orixNotes')) || [];
+        let mediaRecorder;
+        let audioChunks = [];
+        let currentAudioBlob = null;
+
+        const notesListEl = document.getElementById('notesList');
+        const emptyStateEl = document.getElementById('emptyState');
+        const recordBtn = document.getElementById('recordBtn');
+        const recordStatus = document.getElementById('recordStatus');
+        const inputAudioPreview = document.getElementById('inputAudioPreview');
+        const tempAudio = document.getElementById('tempAudio');
+
+        // Render Notes
+        function render() {
+            notesListEl.innerHTML = '';
+            if (notes.length === 0) {
+                emptyStateEl.style.display = 'block';
+            } else {
+                emptyStateEl.style.display = 'none';
+                // Urutkan terbaru di atas
+                notes.reverse().forEach(note => {
+                    const div = document.createElement('div');
+                    div.className = 'note-item';
+                    
+                    let audioHtml = '';
+                    if(note.audio) {
+                        audioHtml = `
+                        <div class="audio-wrapper">
+                            <i class="fas fa-play-circle" style="color:var(--primary-purple);"></i>
+                            <audio controls src="${note.audio}"></audio>
+                        </div>`;
+                    }
+
+                    div.innerHTML = `
+                        <div class="note-top">
+                            <div class="note-title">${note.title}</div>
+                            <i class="fas fa-trash delete-btn" onclick="deleteNote(${note.id})"></i>
+                        </div>
+                        <div class="note-content">${note.content}</div>
+                        ${audioHtml}
+                    `;
+                    notesListEl.appendChild(div);
+                });
+            }
+            localStorage.setItem('orixNotes', JSON.stringify(notes));
+        }
+
+        // Simpan Catatan
+        function saveNote() {
+            const title = document.getElementById('noteTitle').value;
+            const content = document.getElementById('noteContent').value;
+
+            if (!title && !content && !currentAudioBlob) {
+                alert("Isi judul, tulisan, atau rekam suara dulu!");
+                return;
+            }
+
+            // Konversi Audio ke Base64
+            const saveProcess = (audioData) => {
+                const newNote = {
+                    id: Date.now(),
+                    title: title || "Tanpa Judul",
+                    content: content || "",
+                    audio: audioData,
+                    date: new Date().toISOString()
+                };
+                notes.push(newNote);
+                resetInput();
+                render();
+            };
+
+            if (currentAudioBlob) {
+                const reader = new FileReader();
+                reader.readAsDataURL(currentAudioBlob);
+                reader.onloadend = () => saveProcess(reader.result);
+            } else {
+                saveProcess(null);
+            }
+        }
+
+        // Hapus Catatan
+        function deleteNote(id) {
+            if(confirm('Hapus catatan ini?')) {
+                notes = notes.filter(n => n.id !== id);
+                render();
+            }
+        }
+
+        // Logika Rekam Suara
+        async function toggleRecording() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                stopRec();
+            } else {
+                await startRec();
+            }
+        }
+
+        async function startRec() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                
+                mediaRecorder.onstop = () => {
+                    currentAudioBlob = new Blob(audioChunks, { type: 'audio/webm' }); // atau mp3
+                    const url = URL.createObjectURL(currentAudioBlob);
+                    tempAudio.src = url;
+                    inputAudioPreview.style.display = 'block';
+                    recordStatus.innerText = "Rekaman selesai";
+                    stream.getTracks().forEach(t => t.stop()); // Matikan mic
+                };
+
+                mediaRecorder.start();
+                recordBtn.classList.add('recording');
+                recordStatus.innerText = "Merekam...";
+            } catch (err) {
+                alert("Gagal akses mikrofon: " + err);
+            }
+        }
+
+        function stopRec() {
+            if(mediaRecorder) {
+                mediaRecorder.stop();
+                recordBtn.classList.remove('recording');
+            }
+        }
+
+        function clearRecord() {
+            currentAudioBlob = null;
+            tempAudio.src = "";
+            inputAudioPreview.style.display = 'none';
+            recordStatus.innerText = "Klik mic untuk rekam";
+        }
+
+        function resetInput() {
+            document.getElementById('noteTitle').value = '';
+            document.getElementById('noteContent').value = '';
+            clearRecord();
+        }
+
+        // Init
+        render();
+
+    </script>
+</body>
+</html>
